@@ -95,6 +95,12 @@ actually ran at, so a fresh install starts fullscreen at desktop resolution and
 can never correct itself. Setting the values *before* the game starts breaks that
 loop; that is what `Setup.bat` is for.
 
+Legacy Edition (December 2026) added `WindowDisplayMode`: 0 windowed, 1 fullscreen,
+2 borderless. It ships as 2, which replaces every viewport size with the desktop
+size, so `Setup.bat` and `SyncGameIni()` set it too. The game also saves its ini a
+couple of seconds into startup, so the DLL writes a second time when the first
+backbuffer has the wrong size.
+
 The game uses **separate windowed and fullscreen viewport dimensions** — write
 both. A read-only `Bioshock.ini` silently blocked synchronisation for a long
 period, so always check write-failure logs and readback.

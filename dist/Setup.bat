@@ -860,7 +860,7 @@ echo   Verifying...
 for /l %%I in (1,1,%NINI%) do (
     echo.
     call :say "  !INI%%I!"
-    findstr /n "WindowedViewportX= FullscreenViewportX= StartupFullscreen= HorizontalFOV= LevelOfAnisotropy=" "!INI%%I!"
+    findstr /n "WindowedViewportX= FullscreenViewportX= StartupFullscreen= WindowDisplayMode= HorizontalFOV= LevelOfAnisotropy=" "!INI%%I!"
 )
 echo.
 rem ---- DO NOT CLAIM SUCCESS AFTER A FAILURE --------------------------------
@@ -1151,7 +1151,7 @@ if not exist "!ONE!.vrbackup" copy /y "!ONE!" "!ONE!.vrbackup" >nul
 for %%F in ("!ONE!") do set "SZB=%%~zF"
 call :log "backup: !ONE!.vrbackup (!SZB! bytes)"
 
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$d='[DllImport(\"kernel32\")] public static extern bool WritePrivateProfileString(string a, string b, string c, string d);'; Add-Type -MemberDefinition $d -Name Ini -Namespace W32 | Out-Null; $f='!ONE!'; $w='WinDrv.WindowsClient'; $u='ShockGame.ShockUserSettings'; $r='Engine.RenderConfig'; $set=@(@($w,'WindowedViewportX','%RESX%'),@($w,'WindowedViewportY','%RESY%'),@($w,'FullscreenViewportX','%RESX%'),@($w,'FullscreenViewportY','%RESY%'),@($w,'MenuViewportX','%RESX%'),@($w,'MenuViewportY','%RESY%'),@($w,'StartupFullscreen','False'),@($u,'HorizontalFOV','%FOV%'),@($u,'bHorizontalFOVLock','True'),@($r,'HorizontalFOVLock','True'),@($r,'LevelOfAnisotropy','%ANISO%'),@('D3DDrv.D3DRenderDevice','LevelOfAnisotropy','%ANISO%'),@('D3DDrv10.D3DRenderDevice10','LevelOfAnisotropy','%ANISO%'),@('D3DDrv11.D3DRenderDevice11','LevelOfAnisotropy','%ANISO%')); foreach($k in $set){ [void][W32.Ini]::WritePrivateProfileString($k[0],$k[1],$k[2],$f) }; [void][W32.Ini]::WritePrivateProfileString($null,$null,$null,$f)"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$d='[DllImport(\"kernel32\")] public static extern bool WritePrivateProfileString(string a, string b, string c, string d);'; Add-Type -MemberDefinition $d -Name Ini -Namespace W32 | Out-Null; $f='!ONE!'; $w='WinDrv.WindowsClient'; $u='ShockGame.ShockUserSettings'; $r='Engine.RenderConfig'; $set=@(@($w,'WindowedViewportX','%RESX%'),@($w,'WindowedViewportY','%RESY%'),@($w,'FullscreenViewportX','%RESX%'),@($w,'FullscreenViewportY','%RESY%'),@($w,'MenuViewportX','%RESX%'),@($w,'MenuViewportY','%RESY%'),@($w,'StartupFullscreen','False'),@($w,'WindowDisplayMode','0'),@($u,'HorizontalFOV','%FOV%'),@($u,'bHorizontalFOVLock','True'),@($r,'HorizontalFOVLock','True'),@($r,'LevelOfAnisotropy','%ANISO%'),@('D3DDrv.D3DRenderDevice','LevelOfAnisotropy','%ANISO%'),@('D3DDrv10.D3DRenderDevice10','LevelOfAnisotropy','%ANISO%'),@('D3DDrv11.D3DRenderDevice11','LevelOfAnisotropy','%ANISO%')); foreach($k in $set){ [void][W32.Ini]::WritePrivateProfileString($k[0],$k[1],$k[2],$f) }; [void][W32.Ini]::WritePrivateProfileString($null,$null,$null,$f)"
 
 if errorlevel 1 (
     echo                FAILED - the write step did not run.

@@ -209,8 +209,15 @@ void SyncGameIni()
     // per composition no matter what SyncInterval says, which is why
     // DisableVSync=1 never helped. -1 leaves the game's own choice alone.
     if (g_cfg.fullscreen >= 0)
+    {
         WritePrivateProfileStringA(kSecWin, "StartupFullscreen",
             g_cfg.fullscreen ? "True" : "False", path);
+
+        // Legacy Edition goes by this key instead: 0 windowed, 1 fullscreen,
+        // 2 borderless. It ships as 2, which replaces every viewport size above
+        // with the desktop size.
+        WriteInt(path, kSecWin, "WindowDisplayMode", g_cfg.fullscreen ? 1 : 0);
+    }
 
     WritePrivateProfileStringA(nullptr, nullptr, nullptr, path);   // flush cache
 
@@ -225,6 +232,8 @@ void SyncGameIni()
     Log("gameini: HorizontalFOV      = %d   (we want %d)", gotFov, fov);
     Log("gameini: WindowedViewport   = %d x %d", gotX, gotY);
     Log("gameini: FullscreenViewport = %d x %d", gotFsX, gotFsY);
+    Log("gameini: WindowDisplayMode  = %d   (0 windowed, 1 fullscreen, 2 borderless)",
+        GetPrivateProfileIntA(kSecWin, "WindowDisplayMode", -1, path));
 
     // Read back like the FOV, and for the same reason: the game rewrites this
     // file at exit, so "we wrote it" is not the same as "it is set".
