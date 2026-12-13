@@ -137,9 +137,9 @@ the grip never opens the wheel at all, in or out of the zone. A near-miss should
 do nothing rather than throw a menu at you, and removing that cost is what allows
 a generous grab radius. One-handed weapons keep the proximity-gated behaviour.
 
-## Five interaction profiles, and which path they apply to
+## Six interaction profiles, and which path they apply to
 
-`Input_XrCreate` suggests bindings for **Touch, Index, Vive, WMR and
+`Input_XrCreate` suggests bindings for **Touch, Index, Vive, WMR, Steam Frame and
 simple_controller**, each in its own `xrSuggestInteractionProfileBindings` call.
 Separate calls on purpose: one call carrying every profile fails as a unit, so a
 single unsupported path on one device would silently cost the bindings for all of
@@ -157,6 +157,11 @@ Two device facts are load-bearing rather than stylistic:
   wheel and the two-handed grip.
 - **Vive and WMR have a menu button on each controller**, unlike Touch. Both are
   bound — a free button matters most on the hardware with the fewest.
+
+**Steam Frame** needs `XR_VALVE_frame_controller_interaction` enabled on the
+instance, so `XR_Init` asks for it when the runtime lists it. The d-pad, View and
+bumpers go straight to the same pad buttons through `g_direct`, and the
+thumbrests are unbound because the d-pad modifier is not needed there.
 
 `rest_l`/`rest_r` are deliberately **unbound on WMR**: the shim reaches them
 through trackpad touch, which puts the d-pad modifier on the same pad as the face
@@ -176,6 +181,7 @@ all three came from assuming a device had a control rather than checking.
 | Index family | right a/b → A/B, **left a/b → X/Y** | **`left trackpad/force`** | via `trackpad/touch` | analog |
 | Vive wand | **none** (right menu becomes A) | `left menu/click` | **unbound** | digital |
 | WMR | A, B, X, **no Y** | `left menu/click` | **unbound** | digital |
+| Steam Frame | A/B/X/Y right | `right menu/click` | **unbound** | analog |
 | simple | select only | left | none | none |
 
 The consequences, each of which was a live misconfiguration:

@@ -170,7 +170,7 @@ Run it again any time you change `ResolutionX`, `ResolutionY` or
 - Your arms and hands appear only while the scene is actually animating them
 
 **Controls**
-- Touch, Index, Vive wand and WMR controllers mapped to a virtual gamepad. See
+- Touch, Index, Vive wand, WMR and Steam Frame controllers mapped to a virtual gamepad. See
   *Requirements* for which of those are actually tested
 - Right stick click jumps; zoom is unbound because it breaks the weapon
   calibration

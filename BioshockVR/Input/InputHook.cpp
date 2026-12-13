@@ -40,6 +40,7 @@
 #include <cstdio>
 #include <cstdarg>
 #include <cmath>
+#include <vector>
 #include "Input/Swing.h"
 
 #include <MinHook.h>
@@ -181,6 +182,7 @@ struct PadState
     bool  menu, thumbL, thumbR;
     bool  restR;             // right thumbrest capacitive touch
     bool  restL;             // left thumbrest capacitive touch
+    WORD  pad;               // XInput bits read straight off g_direct
     bool  active;            // false == session not focused, publish neutral
 };
 
@@ -277,6 +279,19 @@ static XrAction g_aThumbL = XR_NULL_HANDLE, g_aThumbR = XR_NULL_HANDLE;
 static XrAction g_aRestR = XR_NULL_HANDLE;
 static XrAction g_aRestL = XR_NULL_HANDLE;
 
+// Buttons that go straight to the same button on the pad. Only the Steam Frame
+// controllers have these, everywhere else they stay unbound.
+struct DirectButton { const char* name; const char* pretty; const char* path; WORD bit; XrAction act; };
+static DirectButton g_direct[] = {
+    { "dpad_up",    "D-pad Up",     "/user/hand/left/input/dpad_up/click",    XI_DPAD_UP },
+    { "dpad_down",  "D-pad Down",   "/user/hand/left/input/dpad_down/click",  XI_DPAD_DOWN },
+    { "dpad_left",  "D-pad Left",   "/user/hand/left/input/dpad_left/click",  XI_DPAD_LEFT },
+    { "dpad_right", "D-pad Right",  "/user/hand/left/input/dpad_right/click", XI_DPAD_RIGHT },
+    { "view",       "View",         "/user/hand/left/input/view/click",       XI_BACK },
+    { "bumper_l",   "Left Bumper",  "/user/hand/left/input/bumper/click",     XI_LSHOULDER },
+    { "bumper_r",   "Right Bumper", "/user/hand/right/input/bumper/click",    XI_RSHOULDER },
+};
+
 // Created now, deliberately unused. Attaching is one-shot -- adding these later
 // costs a session restart, and motion controls will want every one of them.
 static XrAction g_aAimPoseL = XR_NULL_HANDLE, g_aAimPoseR = XR_NULL_HANDLE;
@@ -362,6 +377,8 @@ bool Input_XrCreate(XrInstance inst, XrSession sess)
     MakeAction(XR_ACTION_TYPE_BOOLEAN_INPUT, "thumb_r", "Right Stick Click", &g_aThumbR);
     MakeAction(XR_ACTION_TYPE_BOOLEAN_INPUT, "rest_r", "Right Thumbrest", &g_aRestR);
     MakeAction(XR_ACTION_TYPE_BOOLEAN_INPUT, "rest_l", "Left Thumbrest", &g_aRestL);
+    for (DirectButton& d : g_direct)
+        MakeAction(XR_ACTION_TYPE_BOOLEAN_INPUT, d.name, d.pretty, &d.act);
 
     MakeAction(XR_ACTION_TYPE_POSE_INPUT, "aim_l", "Left Aim", &g_aAimPoseL);
     MakeAction(XR_ACTION_TYPE_POSE_INPUT, "aim_r", "Right Aim", &g_aAimPoseR);
@@ -559,6 +576,34 @@ bool Input_XrCreate(XrInstance inst, XrSession sess)
         { g_aHapticR,   P("/user/hand/right/output/haptic") },
     };
 
+    // ---- Steam Frame --------------------------------------------------------
+    // A/B/X/Y are all on the right controller, d-pad and View on the left.
+    // Without this SteamVR remaps the Touch table: X and Y both end up as B and
+    // the d-pad as X/Y. Thumbrests are left out, there is a real d-pad.
+    std::vector<XrActionSuggestedBinding> bFrame = {
+        { g_aMove,      P("/user/hand/left/input/thumbstick") },
+        { g_aTurn,      P("/user/hand/right/input/thumbstick") },
+        { g_aTrigL,     P("/user/hand/left/input/trigger/value") },
+        { g_aTrigR,     P("/user/hand/right/input/trigger/value") },
+        { g_aGripL,     P("/user/hand/left/input/squeeze/value") },
+        { g_aGripR,     P("/user/hand/right/input/squeeze/value") },
+        { g_aA,         P("/user/hand/right/input/a/click") },
+        { g_aB,         P("/user/hand/right/input/b/click") },
+        { g_aX,         P("/user/hand/right/input/x/click") },
+        { g_aY,         P("/user/hand/right/input/y/click") },
+        { g_aMenu,      P("/user/hand/right/input/menu/click") },
+        { g_aThumbL,    P("/user/hand/left/input/thumbstick/click") },
+        { g_aThumbR,    P("/user/hand/right/input/thumbstick/click") },
+        { g_aAimPoseL,  P("/user/hand/left/input/aim/pose") },
+        { g_aAimPoseR,  P("/user/hand/right/input/aim/pose") },
+        { g_aGripPoseL, P("/user/hand/left/input/grip/pose") },
+        { g_aGripPoseR, P("/user/hand/right/input/grip/pose") },
+        { g_aHapticL,   P("/user/hand/left/output/haptic") },
+        { g_aHapticR,   P("/user/hand/right/output/haptic") },
+    };
+    for (const DirectButton& d : g_direct)
+        bFrame.push_back({ d.act, P(d.path) });
+
     // ---- The last resort, not a tier --------------------------------------
     // No sticks, no grips, no triggers. If a session ends up here the player can
     // reach a menu and nothing else, which is why the census below exists to say
@@ -579,6 +624,7 @@ bool Input_XrCreate(XrInstance inst, XrSession sess)
         { "/interaction_profiles/valve/index_controller",      "Index/knuckles",     bIndex,  (uint32_t)(sizeof(bIndex)  / sizeof(bIndex[0]))  },
         { "/interaction_profiles/htc/vive_controller",         "Vive wand",          bVive,   (uint32_t)(sizeof(bVive)   / sizeof(bVive[0]))   },
         { "/interaction_profiles/microsoft/motion_controller", "WMR/Reverb",         bWmr,    (uint32_t)(sizeof(bWmr)    / sizeof(bWmr[0]))    },
+        { "/interaction_profiles/valve/frame_controller_valve", "Steam Frame",       bFrame.data(), (uint32_t)bFrame.size() },
         { "/interaction_profiles/khr/simple_controller",       "simple (fallback)",  bSimple, (uint32_t)(sizeof(bSimple) / sizeof(bSimple[0])) },
     };
 
@@ -1063,6 +1109,8 @@ void Input_XrSync(XrTime displayTime, XrSpace baseSpace)
     s.thumbR = GetBool(g_aThumbR);
     s.restR = GetBool(g_aRestR);
     s.restL = GetBool(g_aRestL);
+    for (const DirectButton& d : g_direct)
+        if (GetBool(d.act)) s.pad |= d.bit;
 
     PublishPad(s);
 
@@ -1325,6 +1373,7 @@ static void FillFromPad(const PadState& s, XI_STATE* out)
     static bool gripLOn = false, gripROn = false;
     const float onT = g_cfg.gripThreshold;
     const float offT = g_cfg.gripThreshold - g_cfg.gripHysteresis;
+    const bool bumper = (s.pad & (XI_LSHOULDER | XI_RSHOULDER)) != 0;   // opens the radial like a grip
     const bool prevGripLOn = gripLOn;
     gripLOn = gripLOn ? (s.gripL > offT) : (s.gripL > onT);
     gripROn = gripROn ? (s.gripR > offT) : (s.gripR > onT);
@@ -1362,7 +1411,7 @@ static void FillFromPad(const PadState& s, XI_STATE* out)
     default: mod = false;    break;
     }
     if (menuUp) mod = false;                          // menus navigate on the stick
-    if (gripLOn || gripROn) mod = false;               // radial owns the sticks
+    if (gripLOn || gripROn || bumper) mod = false;               // radial owns the sticks
     s_dbgRest = s.restR;   s_dbgThumb = s.thumbR;
     s_dbgGripL = s.gripL;  s_dbgGripR = s.gripR;
     s_dbgMenu = menuUp;    s_dbgMod = mod;
@@ -1441,7 +1490,7 @@ static void FillFromPad(const PadState& s, XI_STATE* out)
         const bool stickRotOk =
             g_cfg.headTracking &&
             !menuUp &&
-            !gripLOn && !gripROn &&
+            !gripLOn && !gripROn && !bumper &&
             !GameState_Theater();
 
         bool rotated = false;
@@ -1541,7 +1590,7 @@ static void FillFromPad(const PadState& s, XI_STATE* out)
     // But [RadialActive] rebinds this same axis to yRadialRight, so while a
     // grip is held the weapon/plasmid radial NEEDS it or its top and bottom
     // entries are unreachable.
-    const bool radialOpen = gripLOn || gripROn;
+    const bool radialOpen = gripLOn || gripROn || bumper;
     if (g_cfg.controllerPitch || menuUp || radialOpen)
     {
         out->Gamepad.sThumbRY = ToAxis(s.turnY);
@@ -1595,7 +1644,7 @@ static void FillFromPad(const PadState& s, XI_STATE* out)
         aUse = s.a;    aHypo = s.b;  aHack = s.x;   aJump = s.y;
     }
 
-    WORD btn = out->Gamepad.wButtons;
+    WORD btn = out->Gamepad.wButtons | s.pad;
     if (aUse)            btn |= XI_A;             // XENON_A = Use
     if (aHypo)           btn |= XI_B;             // XENON_B = Med hypo
     if (aHack)           btn |= XI_X;             // XENON_X = Hack / Reload
@@ -2125,14 +2174,14 @@ void Input_Tick()
         const bool anything =
             fabsf(s.moveX) + fabsf(s.moveY) + fabsf(s.turnX) + fabsf(s.turnY) +
             s.trigL + s.trigR + s.gripL + s.gripR > 0.01f ||
-            s.a || s.b || s.x || s.y || s.menu || s.thumbL || s.thumbR || s.restR;
+            s.a || s.b || s.x || s.y || s.menu || s.thumbL || s.thumbR || s.restR || s.pad;
 
         if (anything)
-            Log("  PAD : L %+.2f %+.2f  R %+.2f %+.2f  T %.2f %.2f  G %.2f %.2f  %s%s%s%s%s%s%s%s",
+            Log("  PAD : L %+.2f %+.2f  R %+.2f %+.2f  T %.2f %.2f  G %.2f %.2f  %s%s%s%s%s%s%s%s  direct %04X",
                 s.moveX, s.moveY, s.turnX, s.turnY, s.trigL, s.trigR, s.gripL, s.gripR,
                 s.a ? "A" : "", s.b ? "B" : "", s.x ? "X" : "", s.y ? "Y" : "",
                 s.menu ? " MENU" : "", s.thumbL ? " L3" : "", s.thumbR ? " R3" : "",
-                s.restR ? " REST" : "");
+                s.restR ? " REST" : "", s.pad);
     }
 }
 

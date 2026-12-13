@@ -328,10 +328,26 @@ bool XR_Init(ID3D11Device* dev, ID3D11DeviceContext* ctx, unsigned w, unsigned h
     g_ctx = ctx;
     g_w = w; g_h = h;
 
-    const char* exts[] = { XR_KHR_D3D11_ENABLE_EXTENSION_NAME };
+    // Steam Frame controllers need this one. Only ask if the runtime has it,
+    // otherwise xrCreateInstance fails. Looked up by name because the shim does
+    // not export xrEnumerateInstanceExtensionProperties.
+    const char* kFrameExt = "XR_VALVE_frame_controller_interaction";
+    const char* exts[2] = { XR_KHR_D3D11_ENABLE_EXTENSION_NAME };
+    uint32_t extCount = 1;
+    PFN_xrEnumerateInstanceExtensionProperties enumExts = nullptr;
+    uint32_t n = 0;
+    if (XR_SUCCEEDED(xrGetInstanceProcAddr(XR_NULL_HANDLE, "xrEnumerateInstanceExtensionProperties",
+            (PFN_xrVoidFunction*)&enumExts)) && enumExts &&
+        XR_SUCCEEDED(enumExts(nullptr, 0, &n, nullptr)) && n)
+    {
+        std::vector<XrExtensionProperties> props(n, { XR_TYPE_EXTENSION_PROPERTIES });
+        if (XR_SUCCEEDED(enumExts(nullptr, n, &n, props.data())))
+            for (const XrExtensionProperties& e : props)
+                if (!strcmp(e.extensionName, kFrameExt)) { exts[extCount++] = kFrameExt; break; }
+    }
 
     XrInstanceCreateInfo ici = { XR_TYPE_INSTANCE_CREATE_INFO };
-    ici.enabledExtensionCount = 1;
+    ici.enabledExtensionCount = extCount;
     ici.enabledExtensionNames = exts;
     strcpy_s(ici.applicationInfo.applicationName, "BioshockVR");
     ici.applicationInfo.applicationVersion = 1;

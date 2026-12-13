@@ -215,6 +215,66 @@ static const char* kBindingsTouch = R"JSON({
 }
 )JSON";
 
+// Steam Frame. Same layout as bFrame in InputHook.cpp.
+static const char* kBindingsFrame = R"JSON({
+  "bindings": {
+    "/actions/gamepad": {
+      "sources": [
+        { "path": "/user/hand/left/input/thumbstick", "mode": "joystick",
+          "inputs": { "position": { "output": "/actions/gamepad/in/move" }, "click": { "output": "/actions/gamepad/in/thumb_l" } } },
+        { "path": "/user/hand/right/input/thumbstick", "mode": "joystick",
+          "inputs": { "position": { "output": "/actions/gamepad/in/turn" }, "click": { "output": "/actions/gamepad/in/thumb_r" } } },
+        { "path": "/user/hand/left/input/trigger", "mode": "trigger",
+          "inputs": { "pull": { "output": "/actions/gamepad/in/trigger_l" } } },
+        { "path": "/user/hand/right/input/trigger", "mode": "trigger",
+          "inputs": { "pull": { "output": "/actions/gamepad/in/trigger_r" } } },
+        { "path": "/user/hand/left/input/grip", "mode": "trigger",
+          "inputs": { "pull": { "output": "/actions/gamepad/in/grip_l" } } },
+        { "path": "/user/hand/right/input/grip", "mode": "trigger",
+          "inputs": { "pull": { "output": "/actions/gamepad/in/grip_r" } } },
+        { "path": "/user/hand/right/input/a", "mode": "button",
+          "inputs": { "click": { "output": "/actions/gamepad/in/btn_a" } } },
+        { "path": "/user/hand/right/input/b", "mode": "button",
+          "inputs": { "click": { "output": "/actions/gamepad/in/btn_b" } } },
+        { "path": "/user/hand/right/input/x", "mode": "button",
+          "inputs": { "click": { "output": "/actions/gamepad/in/btn_x" } } },
+        { "path": "/user/hand/right/input/y", "mode": "button",
+          "inputs": { "click": { "output": "/actions/gamepad/in/btn_y" } } },
+        { "path": "/user/hand/right/input/menu", "mode": "button",
+          "inputs": { "click": { "output": "/actions/gamepad/in/menu" } } },
+        { "path": "/user/hand/left/input/view", "mode": "button",
+          "inputs": { "click": { "output": "/actions/gamepad/in/view" } } },
+        { "path": "/user/hand/left/input/dpad_up", "mode": "button",
+          "inputs": { "click": { "output": "/actions/gamepad/in/dpad_up" } } },
+        { "path": "/user/hand/left/input/dpad_down", "mode": "button",
+          "inputs": { "click": { "output": "/actions/gamepad/in/dpad_down" } } },
+        { "path": "/user/hand/left/input/dpad_left", "mode": "button",
+          "inputs": { "click": { "output": "/actions/gamepad/in/dpad_left" } } },
+        { "path": "/user/hand/left/input/dpad_right", "mode": "button",
+          "inputs": { "click": { "output": "/actions/gamepad/in/dpad_right" } } },
+        { "path": "/user/hand/left/input/bumper", "mode": "button",
+          "inputs": { "click": { "output": "/actions/gamepad/in/bumper_l" } } },
+        { "path": "/user/hand/right/input/bumper", "mode": "button",
+          "inputs": { "click": { "output": "/actions/gamepad/in/bumper_r" } } }
+      ],
+      "poses": [
+        { "output": "/actions/gamepad/in/aim_l",   "path": "/user/hand/left/pose/tip" },
+        { "output": "/actions/gamepad/in/aim_r",   "path": "/user/hand/right/pose/tip" },
+        { "output": "/actions/gamepad/in/gpose_l", "path": "/user/hand/left/pose/handgrip" },
+        { "output": "/actions/gamepad/in/gpose_r", "path": "/user/hand/right/pose/handgrip" }
+      ],
+      "haptics": [
+        { "output": "/actions/gamepad/out/haptic_l", "path": "/user/hand/left/output/haptic" },
+        { "output": "/actions/gamepad/out/haptic_r", "path": "/user/hand/right/output/haptic" }
+      ]
+    }
+  },
+  "controller_type": "frame_controller",
+  "description": "BioshockVR shim bindings for Steam Frame controllers",
+  "name": "BioshockVR (shim) Steam Frame bindings"
+}
+)JSON";
+
 // Windows Mixed Reality / Reverb G2. No face buttons at all, so A/B/X/Y come
 // off trackpad quadrants. UNTESTED -- written from the standard WMR input
 // paths, not from a device. Treat as provisional.
@@ -306,7 +366,8 @@ bool InputShim_Attach(ActionSetRec* set, ActionRec** actions, int actionCount)
         "    { \"controller_type\": \"knuckles\", \"binding_url\": \"bindings_knuckles.json\" },\n"
         "    { \"controller_type\": \"vive_controller\", \"binding_url\": \"bindings_vive_controller.json\" },\n"
         "    { \"controller_type\": \"oculus_touch\", \"binding_url\": \"bindings_oculus_touch.json\" },\n"
-        "    { \"controller_type\": \"holographic_controller\", \"binding_url\": \"bindings_holographic_controller.json\" }\n"
+        "    { \"controller_type\": \"holographic_controller\", \"binding_url\": \"bindings_holographic_controller.json\" },\n"
+        "    { \"controller_type\": \"frame_controller\", \"binding_url\": \"bindings_frame_controller.json\" }\n"
         "  ],\n  \"actions\": [\n");
     for (int i = 0; i < actionCount; ++i)
     {
@@ -336,6 +397,8 @@ bool InputShim_Attach(ActionSetRec* set, ActionRec** actions, int actionCount)
     WriteTextFile(p, kBindingsTouch);
     _snprintf(p, MAX_PATH, "%s\\bindings_holographic_controller.json", dir);
     WriteTextFile(p, kBindingsWmr);
+    _snprintf(p, MAX_PATH, "%s\\bindings_frame_controller.json", dir);
+    WriteTextFile(p, kBindingsFrame);
 
     _snprintf(p, MAX_PATH, "%s\\actions.json", dir);
     EVRInputError ie = g_vr.input->SetActionManifestPath((char*)p);
