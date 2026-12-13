@@ -12,6 +12,7 @@
 #include "Hud/DrawHook.h"
 #include "Input/InputHook.h"
 #include "Game/GameState.h"
+#include "Game/GameIni.h"
 
 #include <windows.h>
 #include <d3d11.h>
@@ -215,6 +216,17 @@ static void DescribeOnce(IDXGISwapChain* sc)
 
         Log("--- GAME SWAPCHAIN ---");
         Log("  backbuffer : %u x %u", d.BufferDesc.Width, d.BufferDesc.Height);
+
+        // The game read its ini before we wrote ours, and in borderless it has
+        // since saved the desktop size back over it. That save is done by now,
+        // so write again for the next launch.
+        if (g_cfg.resX > 0 && g_cfg.resY > 0 &&
+            (g_bbW != (unsigned)g_cfg.resX || g_bbH != (unsigned)g_cfg.resY))
+        {
+            Log("!!! gameini: wanted %d x %d. Writing Bioshock.ini again, restart the game.",
+                g_cfg.resX, g_cfg.resY);
+            SyncGameIni();
+        }
         Log("  format     : DXGI %d", (int)d.BufferDesc.Format);
         Log("  buffers    : %u  (flip model needs >= 2)", d.BufferCount);
         Log("  windowed   : %s", d.Windowed ? "YES  (compositor caps the rate)"
