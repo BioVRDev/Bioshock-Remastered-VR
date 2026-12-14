@@ -1,0 +1,3 @@
+# cmd.exe reads batch files by byte offset and misbehaves on LF endings.
+*.bat text eol=crlf
+*.cmd text eol=crlf
